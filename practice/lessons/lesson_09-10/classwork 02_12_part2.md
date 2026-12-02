@@ -165,3 +165,119 @@ plt.show()
 
 <img width="452" height="154" alt="image" src="https://github.com/user-attachments/assets/e58bc3f1-07d9-4f6f-87d8-7dec282b87a0" />
 <img width="1033" height="694" alt="image" src="https://github.com/user-attachments/assets/b210b778-e3b0-44e8-84e2-31f9eb0533df" />
+
+# Задача 2. Найти точку, где метод расходится
+**Условие. Рассмотрите семейство матриц :**
+
+<img width="664" height="449" alt="image" src="https://github.com/user-attachments/assets/8097c6e9-aa7c-4097-87a7-d3c64fbd7cdc" />
+
+**Решение:**
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+def jacobi(A, b, x0=None, eps=1e-10, max_iter=1000, verbose=False):
+    """Метод Якоби для решения Ax = b."""
+    A = np.asarray(A, dtype=float)
+    b = np.asarray(b, dtype=float)
+    n = len(b)
+    
+    if x0 is None:
+        x = np.zeros(n)
+    else:
+        x = np.array(x0, dtype=float)
+    
+    diag = np.diag(A)
+    if np.any(np.abs(diag) < 1e-15):
+        raise ValueError("На диагонали есть нули — метод Якоби неприменим")
+    
+    journal = []
+    prev_residual = None
+    
+    for k in range(1, max_iter + 1):
+        x_new = (b - A @ x + diag * x) / diag
+        residual = np.linalg.norm(A @ x_new - b)
+        step = np.linalg.norm(x_new - x)
+        
+        journal.append({"iter": k, "residual": residual, "step": step})
+        
+        if verbose:
+            print(f"iter {k:3d}: residual = {residual:.3e}, step = {step:.3e}")
+        
+        if prev_residual is not None and residual > 1e6 * prev_residual:
+            return x_new, journal, "diverged"
+        prev_residual = residual
+        
+        if step < eps or residual < eps:
+            return x_new, journal, "ok"
+        
+        x = x_new
+    
+    return x, journal, "max_iter"
+
+# ЗАДАЧА 2
+print("ЗАДАЧА 2")
+
+b = np.array([1.0, 1.0])
+eps = 1e-10
+max_iter = 200
+alphas = [0.5, 0.8, 0.9, 0.99, 1.01, 1.1, 1.5]
+
+print(f"\n{'alpha':>6} | {'status':>10} | {'iters':>5} | {'final residual':>15}")
+print("-" * 45)
+
+for alpha in alphas:
+    A = np.array([[1.0, alpha], [alpha, 1.0]])
+    
+    x, journal, status = jacobi(A, b, eps=eps, max_iter=max_iter)
+    
+    final_res = journal[-1]["residual"] if journal else float('nan')
+    
+    print(f"{alpha:6.2f} | {status:>10} | {len(journal):5d} | {final_res:15.3e}")
+
+# 3
+print("\nСтроим график зависимости ρ(B_J) от α...")
+alphas_range = np.linspace(0, 2, 200)
+rhos = np.abs(alphas_range)  # Для этой матрицы rho = |alpha|
+
+plt.figure(figsize=(10, 5))
+plt.plot(alphas_range, rhos, color='steelblue', lw=2, label=r'$\rho(B_J) = |\alpha|$')
+plt.axhline(1.0, color='crimson', linestyle='--', label=r'$\rho = 1$ (граница)')
+plt.axvline(1.0, color='gray', linestyle=':', alpha=0.7)
+plt.axvline(-1.0, color='gray', linestyle=':', alpha=0.7)
+plt.xlabel(r'$\alpha$')
+plt.ylabel(r'$\rho(B_J)$')
+plt.title(r'Спектральный радиус $\rho(B_J)$ как функция $\alpha$')
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+# 4
+print("Строим график невязок ")
+
+plt.figure(figsize=(10, 6))
+colors = {'0.99 (сходится)': 'steelblue', '1.01 (расходится)': 'crimson'}
+
+for alpha, label in [(0.99, '0.99 (сходится)'), (1.01, '1.01 (расходится)')]:
+    A = np.array([[1.0, alpha], [alpha, 1.0]])
+    x, journal, status = jacobi(A, b, eps=eps, max_iter=max_iter)
+    
+    iters = [r["iter"] for r in journal]
+    residuals = [r["residual"] for r in journal]
+    
+    plt.semilogy(iters, residuals, 'o-', color=colors[label], lw=2, label=label)
+
+plt.xlabel("Итерация")
+plt.ylabel(r"$\|Ax^{(k)} - b\|$")
+plt.title(r"Невязка: $\alpha = 0.99$ (сходится) vs $\alpha = 1.01$ (расходится)")
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+**Вывод консоли:**
+<img width="377" height="266" alt="image" src="https://github.com/user-attachments/assets/038011bd-3c64-46a1-94d0-7cfd62dccc73" />
+<img width="1001" height="579" alt="image" src="https://github.com/user-attachments/assets/d34de185-e828-4d26-b3da-a38e69aa0fd8" />
+<img width="1033" height="695" alt="image" src="https://github.com/user-attachments/assets/3916c231-5874-4c1e-856c-d44e2e91b97b" />
